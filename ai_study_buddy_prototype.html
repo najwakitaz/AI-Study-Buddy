@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI Study Buddy — TIA132 Project 04</title>
+  <style>
+    /* Calm teal / blue-green design tokens */
+    :root {
+      --bg: #eef5f4;
+      --surface: #ffffff;
+      --surface-muted: #f4faf9;
+      --ink: #132a2e;
+      --muted: #4b6b70;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #e0f2f1;
+      --border: #cbe2df;
+      --ok: #0d9488;
+      --ok-soft: #e6f7f5;
+      --ok-border: #99d5ce;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #b91c1c;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 8px 24px rgba(19, 42, 46, 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 18px 16px 44px;
+    }
+
+    /* Header progress indicator */
+    .progress-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    .progress-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #b8d4d0;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .dot.active {
+      width: 24px;
+      background: var(--accent);
+    }
+
+    .dot.done {
+      background: #5eead4;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .cover-card {
+      text-align: center;
+      padding: 48px 24px 38px;
+    }
+
+    .cover-subtitle {
+      margin: 0 auto 24px;
+      max-width: 340px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .pill {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .header-split {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    /* Circular 30s game button */
+    .game-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      max-width: 96px;
+    }
+
+    .game-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      border: 1.5px solid #99d5ce;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.14);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .game-circle:hover {
+      background: #ccebe7;
+      transform: translateY(-1px);
+    }
+
+    .game-circle:active {
+      transform: scale(0.96);
+    }
+
+    .game-caption {
+      margin-top: 5px;
+      font-size: 10px;
+      line-height: 1.25;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Upload box */
+    .upload-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 16px;
+      border: 1.5px dashed #a8cbc7;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-label:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .file-card {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--ok-border);
+      background: var(--ok-soft);
+    }
+
+    .file-card.visible {
+      display: flex;
+    }
+
+    .file-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ok);
+      word-break: break-word;
+    }
+
+    .file-local {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Inputs */
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 14px 0 6px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 108px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.5;
+      resize: vertical;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    textarea.invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+    }
+
+    .error-text {
+      display: none;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .error-text.visible {
+      display: block;
+    }
+
+    /* Topic reminder on Page 3 */
+    .topic-box {
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .topic-box span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .topic-box div {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    /* Notices & Guardrails */
+    .notice-amber {
+      display: none;
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .notice-amber.visible {
+      display: block;
+    }
+
+    .locked-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .locked-box strong {
+      display: block;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    /* Timer block */
+    .timer-card {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .timer-digits {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+
+    .timer-digits.hidden-digits {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .timer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .encouragement {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .encouragement.done {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid var(--ok-border);
+    }
+
+    .reset-row {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .reset-row.visible {
+      display: block;
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Support selector */
+    .support-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .support-btn {
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .support-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    /* Page 4: Effort chip & Prompt */
+    .effort-chip {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      color: var(--ok);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .prompt-box {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-muted);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .nav-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .nav-footer .btn-secondary,
+    .nav-footer .btn-primary {
+      flex: 1;
+    }
+
+    /* History list & cards (Page 4 only) */
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .history-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .history-item:hover {
+      border-color: #99d5ce;
+      background: var(--accent-soft);
+    }
+
+    .history-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .history-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .history-hint {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .storage-status {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .privacy-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 8px;
+    }
+
+    .confirm-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .confirm-bar.visible {
+      display: flex;
+    }
+
+    /* 30s Matching Game Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(19, 42, 46, 0.52);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(19, 42, 46, 0.24);
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .game-clock {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .match-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .tile {
+      height: 62px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .tile.revealed,
+    .tile.matched {
+      background: var(--accent-soft);
+      border-color: #80cbc4;
+    }
+
+    .tile.matched {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .game-status {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 20px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <!-- Top progress dots only (no History trigger on Pages 1–3) -->
+    <div class="progress-bar" aria-label="Step progress">
+      <div class="progress-left">
+        <div class="progress-dots">
+          <span class="dot active" id="dot1"></span>
+          <span class="dot" id="dot2"></span>
+          <span class="dot" id="dot3"></span>
+          <span class="dot" id="dot4"></span>
+        </div>
+        <div class="progress-text" id="progressText">1/4</div>
+      </div>
+    </div>
+
+    <!-- PAGE 1: Cover / Intro -->
+    <section class="screen active" id="page1">
+      <div class="card cover-card">
+        <div class="pill">TIA132 · Project 04</div>
+        <h1>AI Study Buddy</h1>
+        <p class="cover-subtitle">A calm active-recall flow that requires your own attempt before generating an AI prompt.</p>
+        <button type="button" class="btn-primary" id="startBtn">Start</button>
+      </div>
+      <div class="privacy-note">Files and history stay on your device.</div>
+    </section>
+
+    <!-- PAGE 2: Study Details -->
+    <section class="screen" id="page2">
+      <div class="top-nav">
+        <button type="button" class="btn-ghost" id="topBack2">← Back</button>
+        <button type="button" class="btn-ghost" id="topNext2">Next →</button>
+      </div>
+
+      <div class="card">
+        <div class="header-split">
+          <div>
+            <h2>Study details</h2>
+            <p style="margin:0;">Prepare your local material before starting active recall.</p>
+          </div>
+          <div class="game-wrap">
+            <button type="button" class="game-circle" id="openGamePage2" aria-label="Open 30-second matching game">30s</button>
+            <div class="game-caption">Optional break when stuck</div>
+          </div>
+        </div>
+
+        <h3>Upload a document or write your topic question</h3>
+
+        <label class="upload-label" for="docInput">Upload a document</label>
+        <input
+          type="file"
+          id="docInput"
+          class="file-input-hidden"
+          accept=".pdf,.doc,.docx,.ppt,.pptx,.xml"
+        />
+
+        <div class="file-card" id="fileCard">
+          <div>
+            <div class="file-name" id="fileNameText"></div>
+            <div class="file-local">Stored locally on your device</div>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" id="removeFileBtn">Remove</button>
+        </div>
+
+        <label class="field-label" for="topicInput">Write your topic question</label>
+        <textarea
+          id="topicInput"
+          placeholder="Example: Explain how osmosis differs from active transport."
+        ></textarea>
+
+        <div class="error-text" id="page2Error">
+          Please upload a document or write your topic question before continuing.
+        </div>
+
+        <div class="nav-footer">
+          <button type="button" class="btn-secondary" id="back2Btn">← Back</button>
+          <button type="button" class="btn-primary" id="next2Btn">Next →</button>
+        </div>
+      </div>
+
+      <div class="privacy-note">Files and history stay locally on your device.</div>
+    </section>
+
+    <!-- PAGE 3: Active Attempt -->
+    <section class="screen" id="page3">
+      <div class="top-nav">
+        <button type="button" class="btn-ghost" id="topBack3">← Back</button>
+        <button type="button" class="btn-ghost" id="topNext3">Next →</button>
+      </div>
+
+      <div class="card">
+        <h2>Active Attempt</h2>
+        <div class="topic-box">
+          <span id="topicLabel">Study Topic</span>
+          <div id="topicDisplay">—</div>
+        </div>
+
+        <label class="field-label" for="attemptInput">Define your question</label>
+        <textarea
+          id="attemptInput"
+          placeholder="Write what you already know, rephrase the question, or note where you feel stuck..."
+        ></textarea>
+
+        <div class="error-text" id="page3Error">
+          Please write your own attempt in "Define your question" before moving to Result &amp; Prompt.
+        </div>
+
+        <div class="notice-amber" id="pasteNotice" role="status">
+          Calm check: It looks like you pasted text or mirrored the question closely. Try putting the idea into your own words first.
+        </div>
+
+        <!-- 60-second wall-clock timer AFTER writing box and BEFORE support selector -->
+        <div class="timer-card">
+          <div class="timer-row">
+            <div class="timer-digits" id="timerDigits">60s</div>
+            <div class="timer-actions">
+              <button type="button" class="btn-secondary btn-sm" id="toggleTimerBtn">Hide timer</button>
+              <button type="button" class="btn-secondary btn-sm" id="resetTimerBtn">Reset 60s</button>
+            </div>
+          </div>
+          <div class="encouragement" id="encouragementBox">
+            Start typing your attempt above to begin the 60-second recall buffer.
+          </div>
+          <div class="reset-row" id="resetRow">
+            <button type="button" class="reset-link" id="openGamePage3">Need a 30s reset?</button>
+          </div>
+        </div>
+
+        <label class="field-label">Choose your learning support</label>
+        <div class="support-grid" id="supportGrid">
+          <button type="button" class="support-btn selected" data-support="Progressive Hint">Progressive Hint</button>
+          <button type="button" class="support-btn" data-support="Concept Check">Concept Check</button>
+          <button type="button" class="support-btn" data-support="Step-by-Step Cue">Step-by-Step Cue</button>
+          <button type="button" class="support-btn" data-support="Practice Question">Practice Question</button>
+        </div>
+
+        <div class="locked-box">
+          <span aria-hidden="true" style="font-size:18px;">🔒</span>
+          <div>
+            <strong>Full Answer (Locked)</strong>
+            Direct solutions remain locked so your prompt stays focused on active learning.
+          </div>
+        </div>
+
+        <div class="nav-footer">
+          <button type="button" class="btn-secondary" id="back3Btn">← Back</button>
+          <button type="button" class="btn-primary" id="next3Btn">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: Result & Prompt (ONLY place History is shown) -->
+    <section class="screen" id="page4">
+      <div class="top-nav">
+        <button type="button" class="btn-ghost" id="topBack4">← Back</button>
+      </div>
+
+      <div class="card">
+        <h2>Result &amp; Prompt</h2>
+        <div class="effort-chip" id="effortChip">Thoughtful start</div>
+
+        <h3>Prompt</h3>
+        <div class="prompt-box" id="promptBox"></div>
+
+        <div class="btn-stack">
+          <button type="button" class="btn-primary" id="copyBtn">Copy Prompt</button>
+          <button type="button" class="btn-secondary" id="startAnotherBtn">Start another topic</button>
+        </div>
+      </div>
+
+      <div class="card" id="page4HistoryCard">
+        <div class="history-head">
+          <h3 style="margin:0;">History</h3>
+          <div class="history-actions">
+            <button type="button" class="btn-secondary btn-sm" id="saveHistoryBtn">Save to History</button>
+            <button type="button" class="btn-secondary btn-sm" id="clearHistoryPage4Btn">Clear History</button>
+          </div>
+        </div>
+        <div class="confirm-bar" id="confirmClearPage4">
+          <span>Clear all saved sessions?</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-secondary btn-sm" id="confirmClearYes4">Clear</button>
+            <button type="button" class="btn-ghost btn-sm" id="confirmClearNo4">Cancel</button>
+          </div>
+        </div>
+        <div class="history-list" id="historyListPage4"></div>
+        <div class="storage-status" id="storageStatusPage4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 30s Matching Picture Game Modal (point-free, preserving state) -->
+  <div class="modal-backdrop" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3 id="gameTitle" style="margin:0;">30s Matching Reset</h3>
+        <span class="game-clock" id="gameClock">30s</span>
+      </div>
+      <p style="margin:0 0 6px; font-size:13px;">Match pairs to ease mental fatigue. No points or scores.</p>
+      <div class="match-grid" id="matchGrid"></div>
+      <div class="game-status" id="gameStatus">Tap two tiles to match a pair.</div>
+      <button type="button" class="btn-secondary" style="width:100%;" id="closeGameBtn">Back to Study</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var HISTORY_KEY = 'tia132_ai_study_buddy_history_v3';
+      var TIMER_TOTAL = 60;
+
+      // Fault-tolerant in-memory fallback for Safari Private Browsing / sandboxed iframes
+      var memoryHistory = [];
+      var storageMode = 'Local device storage active';
+
+      var state = {
+        page: 1,
+        uploadedFileName: '',
+        topicQuestion: '',
+        attemptText: '',
+        pastedDetected: false,
+        selectedSupport: 'Progressive Hint',
+        timerStarted: false,
+        timerStartEpoch: 0,
+        elapsedSeconds: 0,
+        timerHidden: false,
+        effortLabel: 'Thoughtful start',
+        promptText: ''
+      };
+
+      var timerInterval = null;
+
+      // DOM references
+      var screens = {
+        1: document.getElementById('page1'),
+        2: document.getElementById('page2'),
+        3: document.getElementById('page3'),
+        4: document.getElementById('page4')
+      };
+      var dots = {
+        1: document.getElementById('dot1'),
+        2: document.getElementById('dot2'),
+        3: document.getElementById('dot3'),
+        4: document.getElementById('dot4')
+      };
+      var progressText = document.getElementById('progressText');
+
+      var docInput = document.getElementById('docInput');
+      var fileCard = document.getElementById('fileCard');
+      var fileNameText = document.getElementById('fileNameText');
+      var removeFileBtn = document.getElementById('removeFileBtn');
+      var topicInput = document.getElementById('topicInput');
+      var page2Error = document.getElementById('page2Error');
+
+      var topicLabel = document.getElementById('topicLabel');
+      var topicDisplay = document.getElementById('topicDisplay');
+      var attemptInput = document.getElementById('attemptInput');
+      var page3Error = document.getElementById('page3Error');
+      var pasteNotice = document.getElementById('pasteNotice');
+
+      var timerDigits = document.getElementById('timerDigits');
+      var toggleTimerBtn = document.getElementById('toggleTimerBtn');
+      var resetTimerBtn = document.getElementById('resetTimerBtn');
+      var encouragementBox = document.getElementById('encouragementBox');
+      var resetRow = document.getElementById('resetRow');
+
+      var effortChip = document.getElementById('effortChip');
+      var promptBox = document.getElementById('promptBox');
+      var copyBtn = document.getElementById('copyBtn');
+      var saveHistoryBtn = document.getElementById('saveHistoryBtn');
+
+      var historyListPage4 = document.getElementById('historyListPage4');
+      var storageStatusPage4 = document.getElementById('storageStatusPage4');
+      var confirmClearPage4 = document.getElementById('confirmClearPage4');
+
+      // Safe localStorage wrapper with in-memory fallback
+      function readHistorySafe() {
+        try {
+          var raw = window.localStorage.getItem(HISTORY_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              memoryHistory = parsed.slice(0, 20);
+              storageMode = 'Local device storage active';
+              return memoryHistory.slice();
+            }
+          }
+          storageMode = 'Local device storage active';
+          return memoryHistory.slice();
+        } catch (err) {
+          storageMode = 'Session memory fallback (private/sandboxed mode)';
+          return memoryHistory.slice();
+        }
+      }
+
+      function writeHistorySafe(items) {
+        var capped = Array.isArray(items) ? items.slice(0, 20) : [];
+        memoryHistory = capped;
+        try {
+          window.localStorage.setItem(HISTORY_KEY, JSON.stringify(capped));
+          storageMode = 'Local device storage active';
+        } catch (err) {
+          storageMode = 'Session memory fallback (private/sandboxed mode)';
+        }
+      }
+
+      function clearHistorySafe() {
+        memoryHistory = [];
+        try {
+          window.localStorage.removeItem(HISTORY_KEY);
+          storageMode = 'Local device storage active';
+        } catch (err) {
+          storageMode = 'Session memory fallback (private/sandboxed mode)';
+        }
+      }
+
+      function getCurrentSignature() {
+        return [
+          state.topicQuestion || state.uploadedFileName || '',
+          state.attemptText || '',
+          state.selectedSupport || ''
+        ].join('||');
+      }
+
+      function upsertHistoryEntry(forceNew) {
+        var topic = state.topicQuestion || state.uploadedFileName || 'Study Session';
+        var draft = state.attemptText || 'Restored study session';
+        var prompt = state.promptText || buildPrompt();
+        var sig = getCurrentSignature();
+
+        var items = readHistorySafe();
+        var entry = {
+          id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          signature: sig,
+          topic: topic,
+          uploadedFileName: state.uploadedFileName,
+          draft: draft,
+          support: state.selectedSupport,
+          effort: state.effortLabel,
+          prompt: prompt,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+
+        if (!forceNew && items.length > 0 && items[0].signature === sig) {
+          items[0] = entry;
+        } else {
+          items.unshift(entry);
+        }
+
+        writeHistorySafe(items);
+        renderHistory();
+      }
+
+      function renderHistory() {
+        var items = readHistorySafe();
+        historyListPage4.innerHTML = '';
+
+        if (!items.length) {
+          var empty = document.createElement('div');
+          empty.className = 'history-meta';
+          empty.textContent = 'No sessions saved yet. Complete a prompt or tap "Save to History".';
+          historyListPage4.appendChild(empty);
+        } else {
+          items.forEach(function (item) {
+            var card = document.createElement('div');
+            card.className = 'history-item';
+            card.setAttribute('role', 'button');
+            card.setAttribute('tabindex', '0');
+
+            var title = document.createElement('div');
+            title.className = 'history-title';
+            title.textContent = item.topic;
+
+            var meta = document.createElement('div');
+            meta.className = 'history-meta';
+            meta.textContent = (item.support || 'Progressive Hint') + ' • ' + (item.effort || 'Effort logged') + ' • ' + (item.time || '');
+
+            var hint = document.createElement('div');
+            hint.className = 'history-hint';
+            hint.textContent = 'Tap to restore topic, draft & prompt';
+
+            card.appendChild(title);
+            card.appendChild(meta);
+            card.appendChild(hint);
+
+            function restore() {
+              restoreHistoryItem(item);
+            }
+
+            card.addEventListener('click', restore);
+            card.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                restore();
+              }
+            });
+
+            historyListPage4.appendChild(card);
+          });
+        }
+
+        storageStatusPage4.textContent = storageMode;
+      }
+
+      function restoreHistoryItem(item) {
+        state.topicQuestion = item.topic || '';
+        state.uploadedFileName = item.uploadedFileName || '';
+        state.attemptText = item.draft || '';
+        state.selectedSupport = item.support || 'Progressive Hint';
+        state.effortLabel = item.effort || 'Restored session';
+        state.promptText = item.prompt || buildPrompt();
+
+        topicInput.value = state.topicQuestion;
+        attemptInput.value = state.attemptText;
+
+        if (state.uploadedFileName) {
+          fileNameText.textContent = state.uploadedFileName;
+          fileCard.classList.add('visible');
+        } else {
+          fileCard.classList.remove('visible');
+        }
+
+        topicLabel.textContent = state.topicQuestion ? 'Topic Question' : 'Local Document';
+        topicDisplay.textContent = state.topicQuestion || state.uploadedFileName || '—';
+
+        document.querySelectorAll('.support-btn').forEach(function (btn) {
+          btn.classList.toggle('selected', btn.getAttribute('data-support') === state.selectedSupport);
+        });
+
+        effortChip.textContent = state.effortLabel;
+        promptBox.textContent = state.promptText;
+        goToPage(4);
+      }
+
+      // Navigation
+      function goToPage(pageNum) {
+        state.page = pageNum;
+        [1, 2, 3, 4].forEach(function (n) {
+          screens[n].classList.toggle('active', n === pageNum);
+          dots[n].classList.toggle('active', n === pageNum);
+          dots[n].classList.toggle('done', n < pageNum);
+        });
+        progressText.textContent = pageNum + '/4';
+        if (pageNum === 4) {
+          renderHistory();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Page 2 validation & transition
+      function validateAndGoPage3() {
+        var topic = topicInput.value.trim();
+        if (!topic && !state.uploadedFileName) {
+          page2Error.classList.add('visible');
+          topicInput.classList.add('invalid');
+          topicInput.focus();
+          return;
+        }
+        state.topicQuestion = topic;
+        page2Error.classList.remove('visible');
+        topicInput.classList.remove('invalid');
+
+        if (topic) {
+          topicLabel.textContent = 'Topic Question';
+          topicDisplay.textContent = topic;
+        } else {
+          topicLabel.textContent = 'Local Document';
+          topicDisplay.textContent = state.uploadedFileName;
+        }
+        goToPage(3);
+      }
+
+      // Page 3 strict validation
+      function validateAndGoPage4() {
+        var text = attemptInput.value.trim();
+        if (!text) {
+          page3Error.classList.add('visible');
+          attemptInput.classList.add('invalid');
+          attemptInput.focus();
+          return;
+        }
+
+        page3Error.classList.remove('visible');
+        attemptInput.classList.remove('invalid');
+        state.attemptText = text;
+        checkParaphraseSimilarity(text);
+
+        var effort = evaluateEffort(state.elapsedSeconds, text.length);
+        state.effortLabel = effort.label;
+        effortChip.textContent = effort.label;
+        state.promptText = buildPrompt();
+        promptBox.textContent = state.promptText;
+
+        upsertHistoryEntry(false);
+        goToPage(4);
+      }
+
+      function evaluateEffort(elapsed, charCount) {
+        if (elapsed >= TIMER_TOTAL && charCount >= 40) {
+          return { label: 'Full 60s recall sprint + detailed draft' };
+        }
+        if (elapsed >= 30 && charCount >= 25) {
+          return { label: 'Strong active recall effort' };
+        }
+        if (charCount >= 18) {
+          return { label: 'Focused solo draft in record time' };
+        }
+        return { label: 'Thoughtful start' };
+      }
+
+      function buildPrompt() {
+        var lines = [
+          'School AI Guidelines — Active Recall Study Prompt',
+          'Topic: ' + (state.topicQuestion || 'See locally attached document "' + state.uploadedFileName + '"'),
+          state.uploadedFileName ? 'Local Reference File: ' + state.uploadedFileName + ' (not uploaded)' : null,
+          'My Solo Attempt: ' + state.attemptText,
+          'Requested Support Mode: ' + state.selectedSupport,
+          'Instructions: Do not give the full answer immediately. Use ' + state.selectedSupport + ' to guide my next step based on my attempt above.'
+        ].filter(Boolean);
+        return lines.join('\n');
+      }
+
+      // Paste & paraphrase check
+      function normalizeWords(str) {
+        return str.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) {
+          return w.length > 3;
+        });
+      }
+
+      function checkParaphraseSimilarity(text) {
+        var topic = state.topicQuestion.trim();
+        var isSimilar = false;
+        if (topic.length > 10) {
+          var a = normalizeWords(topic);
+          var b = normalizeWords(text);
+          if (a.length > 0 && b.length > 0) {
+            var overlap = 0;
+            a.forEach(function (w) {
+              if (b.indexOf(w) !== -1) overlap += 1;
+            });
+            if (overlap / a.length >= 0.8 && text.length <= topic.length * 1.25) {
+              isSimilar = true;
+            }
+          }
+        }
+        var show = state.pastedDetected || isSimilar;
+        pasteNotice.classList.toggle('visible', show);
+      }
+
+      // Wall-clock 60s timer
+      function startTimerIfNeeded() {
+        if (state.timerStarted) return;
+        state.timerStarted = true;
+        state.timerStartEpoch = Date.now() - state.elapsedSeconds * 1000;
+        resetRow.classList.add('visible');
+
+        timerInterval = setInterval(function () {
+          var secs = Math.min(TIMER_TOTAL, Math.floor((Date.now() - state.timerStartEpoch) / 1000));
+          state.elapsedSeconds = secs;
+          renderTimer();
+          if (secs >= TIMER_TOTAL) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+          }
+        }, 250);
+      }
+
+      function resetTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        state.timerStarted = false;
+        state.timerStartEpoch = 0;
+        state.elapsedSeconds = 0;
+        resetRow.classList.remove('visible');
+        renderTimer();
+      }
+
+      function renderTimer() {
+        var remaining = Math.max(0, TIMER_TOTAL - state.elapsedSeconds);
+        if (state.timerHidden) {
+          timerDigits.textContent = 'Timer hidden';
+          timerDigits.classList.add('hidden-digits');
+        } else {
+          timerDigits.textContent = remaining + 's';
+          timerDigits.classList.remove('hidden-digits');
+        }
+
+        var len = attemptInput.value.trim().length;
+        var e = state.elapsedSeconds;
+        var msg = 'Start typing your attempt above to begin the 60-second recall buffer.';
+        var isDone = false;
+
+        if (e >= TIMER_TOTAL) {
+          msg = len >= 30
+            ? 'Full 60s completed with a solid draft — ready for guided support.'
+            : '60s recall buffer complete. Add one quick detail if helpful, then pick your support.';
+          isDone = true;
+        } else if (state.timerStarted && e >= 30) {
+          msg = len >= 20
+            ? 'Halfway there — your own reasoning is taking shape.'
+            : '30s passed — try jotting down even one keyword or assumption.';
+        } else if (state.timerStarted) {
+          msg = len >= 25
+            ? 'Good momentum! Keep framing the question in your own words.'
+            : 'Warm start — you are building recall before AI hints.';
+        }
+
+        encouragementBox.textContent = msg;
+        encouragementBox.classList.toggle('done', isDone);
+      }
+
+      // Event listeners
+      saveHistoryBtn.addEventListener('click', function () {
+        state.topicQuestion = topicInput.value.trim() || state.topicQuestion;
+        state.attemptText = attemptInput.value.trim() || state.attemptText;
+        state.promptText = promptBox.textContent || buildPrompt();
+        upsertHistoryEntry(true);
+        saveHistoryBtn.textContent = 'Saved!';
+        setTimeout(function () {
+          saveHistoryBtn.textContent = 'Save to History';
+        }, 1500);
+      });
+
+      document.getElementById('clearHistoryPage4Btn').addEventListener('click', function () {
+        confirmClearPage4.classList.add('visible');
+      });
+      document.getElementById('confirmClearNo4').addEventListener('click', function () {
+        confirmClearPage4.classList.remove('visible');
+      });
+      document.getElementById('confirmClearYes4').addEventListener('click', function () {
+        clearHistorySafe();
+        confirmClearPage4.classList.remove('visible');
+        renderHistory();
+      });
+
+      document.getElementById('startBtn').addEventListener('click', function () { goToPage(2); });
+      document.getElementById('topBack2').addEventListener('click', function () { goToPage(1); });
+      document.getElementById('back2Btn').addEventListener('click', function () { goToPage(1); });
+      document.getElementById('topNext2').addEventListener('click', validateAndGoPage3);
+      document.getElementById('next2Btn').addEventListener('click', validateAndGoPage3);
+
+      document.getElementById('topBack3').addEventListener('click', function () { goToPage(2); });
+      document.getElementById('back3Btn').addEventListener('click', function () { goToPage(2); });
+      document.getElementById('topNext3').addEventListener('click', validateAndGoPage4);
+      document.getElementById('next3Btn').addEventListener('click', validateAndGoPage4);
+
+      document.getElementById('topBack4').addEventListener('click', function () { goToPage(3); });
+
+      docInput.addEventListener('change', function () {
+        var file = docInput.files && docInput.files[0];
+        if (!file) return;
+        state.uploadedFileName = file.name;
+        fileNameText.textContent = file.name;
+        fileCard.classList.add('visible');
+        page2Error.classList.remove('visible');
+        topicInput.classList.remove('invalid');
+      });
+
+      removeFileBtn.addEventListener('click', function () {
+        state.uploadedFileName = '';
+        docInput.value = '';
+        fileCard.classList.remove('visible');
+      });
+
+      topicInput.addEventListener('input', function () {
+        if (topicInput.value.trim().length > 0) {
+          page2Error.classList.remove('visible');
+          topicInput.classList.remove('invalid');
+        }
+      });
+
+      attemptInput.addEventListener('paste', function () {
+        state.pastedDetected = true;
+        startTimerIfNeeded();
+        setTimeout(function () {
+          checkParaphraseSimilarity(attemptInput.value.trim());
+          renderTimer();
+        }, 0);
+      });
+
+      attemptInput.addEventListener('input', function () {
+        var trimmed = attemptInput.value.trim();
+        if (trimmed.length > 0) {
+          page3Error.classList.remove('visible');
+          attemptInput.classList.remove('invalid');
+          startTimerIfNeeded();
+        }
+        checkParaphraseSimilarity(trimmed);
+        renderTimer();
+      });
+
+      toggleTimerBtn.addEventListener('click', function () {
+        state.timerHidden = !state.timerHidden;
+        toggleTimerBtn.textContent = state.timerHidden ? 'Show timer' : 'Hide timer';
+        renderTimer();
+      });
+
+      resetTimerBtn.addEventListener('click', resetTimer);
+
+      document.getElementById('supportGrid').addEventListener('click', function (e) {
+        var btn = e.target.closest('.support-btn');
+        if (!btn) return;
+        document.querySelectorAll('.support-btn').forEach(function (el) {
+          el.classList.remove('selected');
+        });
+        btn.classList.add('selected');
+        state.selectedSupport = btn.getAttribute('data-support');
+      });
+
+      // Clipboard copy with Safari fallback + auto-save on copy
+      copyBtn.addEventListener('click', function () {
+        var text = promptBox.textContent || '';
+        state.promptText = text;
+        upsertHistoryEntry(false);
+
+        function showCopied() {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () {
+            copyBtn.textContent = 'Copy Prompt';
+          }, 1800);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(showCopied).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+        function fallbackCopy() {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showCopied();
+          } catch (err) {
+            copyBtn.textContent = 'Select text to copy';
+          }
+        }
+      });
+
+      // Start another topic (preserves History)
+      document.getElementById('startAnotherBtn').addEventListener('click', function () {
+        state.uploadedFileName = '';
+        state.topicQuestion = '';
+        state.attemptText = '';
+        state.pastedDetected = false;
+        state.promptText = '';
+        docInput.value = '';
+        topicInput.value = '';
+        attemptInput.value = '';
+        fileCard.classList.remove('visible');
+        pasteNotice.classList.remove('visible');
+        page2Error.classList.remove('visible');
+        page3Error.classList.remove('visible');
+        topicInput.classList.remove('invalid');
+        attemptInput.classList.remove('invalid');
+        resetTimer();
+        goToPage(2);
+      });
+
+      // 30-second Matching Picture Game (point-free, preserving state)
+      var gameModal = document.getElementById('gameModal');
+      var matchGrid = document.getElementById('matchGrid');
+      var gameClock = document.getElementById('gameClock');
+      var gameStatus = document.getElementById('gameStatus');
+      var gameTimer = null;
+      var gameRemaining = 30;
+      var flippedIndices = [];
+      var matchedIndices = [];
+      var deck = [];
+      var lockTiles = false;
+      var SYMBOLS = ['🌿', '📘', '☀️', '🧩'];
+
+      function openGame() {
+        if (!deck.length || gameRemaining <= 0 || matchedIndices.length === deck.length) {
+          deck = SYMBOLS.concat(SYMBOLS).sort(function () { return Math.random() - 0.5; });
+          flippedIndices = [];
+          matchedIndices = [];
+          lockTiles = false;
+          gameRemaining = 30;
+          gameStatus.textContent = 'Tap two tiles to match a pair.';
+        }
+        gameClock.textContent = gameRemaining + 's';
+        renderTiles();
+        gameModal.classList.add('open');
+
+        if (gameTimer) clearInterval(gameTimer);
+        gameTimer = setInterval(function () {
+          gameRemaining -= 1;
+          gameClock.textContent = Math.max(0, gameRemaining) + 's';
+          if (gameRemaining <= 0) {
+            clearInterval(gameTimer);
+            gameTimer = null;
+            gameStatus.textContent = 'Reset complete. Tap "Back to Study" whenever ready.';
+          }
+        }, 1000);
+      }
+
+      function closeGame() {
+        if (gameTimer) {
+          clearInterval(gameTimer);
+          gameTimer = null;
+        }
+        gameModal.classList.remove('open');
+      }
+
+      function renderTiles() {
+        matchGrid.innerHTML = '';
+        deck.forEach(function (sym, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tile';
+          var isRevealed = flippedIndices.indexOf(idx) !== -1;
+          var isMatched = matchedIndices.indexOf(idx) !== -1;
+          if (isMatched) btn.classList.add('matched');
+          else if (isRevealed) btn.classList.add('revealed');
+          btn.textContent = (isRevealed || isMatched) ? sym : '•';
+
+          btn.addEventListener('click', function () {
+            if (lockTiles || isRevealed || isMatched) return;
+            flippedIndices.push(idx);
+            renderTiles();
+
+            if (flippedIndices.length === 2) {
+              lockTiles = true;
+              var i1 = flippedIndices[0];
+              var i2 = flippedIndices[1];
+              if (deck[i1] === deck[i2]) {
+                matchedIndices.push(i1, i2);
+                flippedIndices = [];
+                lockTiles = false;
+                renderTiles();
+                if (matchedIndices.length === deck.length) {
+                  gameStatus.textContent = 'All pairs matched! Ready to return to your study draft.';
+                }
+              } else {
+                setTimeout(function () {
+                  flippedIndices = [];
+                  lockTiles = false;
+                  renderTiles();
+                }, 550);
+              }
+            }
+          });
+
+          matchGrid.appendChild(btn);
+        });
+      }
+
+      document.getElementById('openGamePage2').addEventListener('click', openGame);
+      document.getElementById('openGamePage3').addEventListener('click', openGame);
+      document.getElementById('closeGameBtn').addEventListener('click', closeGame);
+
+      // Initial render
+      renderTimer();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
